@@ -30,4 +30,6 @@ struct CPU {
     bool getFlag(uint8_t flag);
     void setFlag(uint8_t flag, bool on);
 
+    void reset();
+
 };

@@ -44,3 +44,12 @@ void CPU::setFlag(uint8_t flag, bool on) {
     if (on) f |= flag;
     else f &= ~flag;
 }
+
+void CPU::reset() {
+    setAF(0x01B0);
+    setBC(0x0013);
+    setDE(0x00D8);
+    setHL(0x014D);
+    sp = 0xFFFE;
+    pc = 0x0100;
+}
