@@ -21,3 +21,7 @@ void MMU::loadRom(const std::vector<uint8_t>& data) {
         memory[addr] = data[addr];
     }
 }
+
+void MMU::requestInterrupt(int bit) {
+    memory[0xFF0F] |= (1 << bit);
+}

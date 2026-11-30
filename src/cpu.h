@@ -1,0 +1,33 @@
+#pragma once
+#include <cstdint>
+#include "mmu.h"
+
+const uint8_t FLAG_Z = 0x80; // Zero flag
+const uint8_t FLAG_N = 0x40; // Substraction flag (BCD)
+const uint8_t FLAG_H = 0x20; // Half Cary flag (BCD)
+const uint8_t FLAG_C = 0x10; // Carry flag
+
+struct CPU {
+
+    MMU& mmu;
+    uint8_t a = 0, f = 0, b = 0, c = 0, d = 0, e = 0, h = 0, l = 0;
+    uint16_t sp = 0, pc = 0;
+
+    CPU(MMU& m) : mmu(m) {}
+
+    uint16_t af();
+    void setAF(uint16_t v);
+
+    uint16_t bc();
+    void setBC(uint16_t v);
+
+    uint16_t de();
+    void setDE(uint16_t v);
+
+    uint16_t hl();
+    void setHL(uint16_t v);
+
+    bool getFlag(uint8_t flag);
+    void setFlag(uint8_t flag, bool on);
+
+};

@@ -25,4 +25,5 @@ struct MMU {
     uint8_t read(uint16_t addr);
     void write(uint16_t addr, uint8_t value);
     void loadRom(const std::vector<uint8_t>& data);
+    void requestInterrupt(int bit);
 };

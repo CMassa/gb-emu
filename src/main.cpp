@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <cstdio>
 #include "mmu.h"
+#include "cpu.h"
 
 int main(int argc, char* argv[]) {
 
@@ -32,6 +33,11 @@ int main(int argc, char* argv[]) {
     MMU mmu = MMU();
     mmu.loadRom(data);
     printf("Entrypoint: %02x %02x %02x %02x\n", mmu.read(0x0100), mmu.read(0x0101), mmu.read(0x0102), mmu.read(0x0103));
+
+    CPU cpu = CPU(mmu);
+    cpu.setFlag(FLAG_Z, true);
+    cpu.setFlag(FLAG_C, true);
+    printf("Print flag %02x\n", cpu.f);
 
     return 0;
 }
