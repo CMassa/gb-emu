@@ -11,7 +11,7 @@ int main(int argc, char* argv[]) {
         printf("Usage: gameboy-emulator <rom file>");
         return 1;
     }
-    printf("Running %s", argv[1]);
+    printf("Running %s\n", argv[1]);
 
     std::ifstream file(argv[1], std::ios::binary);
     if (!file) { printf("Cannot open file\n"); return 1; }
@@ -26,14 +26,12 @@ int main(int argc, char* argv[]) {
         printf("%c", data[address]);
     }
     printf("\n");
-
     printf("Cartridge type: 0x%02x\n", data[0x147]);
     printf("ROM size: %d\n", 32768 << data[0x148]);
-    printf("Entrypoint: %02x %02x %02x %02x\n", data[0x0100], data[0x0101], data[0x0102], data[0x0103]);
 
     MMU mmu = MMU();
-    mmu.write(0xC000, 0x42);
-    printf("%02x\n", mmu.read(0xC000));
+    mmu.loadRom(data);
+    printf("Entrypoint: %02x %02x %02x %02x\n", mmu.read(0x0100), mmu.read(0x0101), mmu.read(0x0102), mmu.read(0x0103));
 
     return 0;
 }
