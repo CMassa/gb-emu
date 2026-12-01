@@ -8,9 +8,13 @@
 
 int main(int argc, char* argv[]) {
 
+    bool trace = false;
+
     if (argc < 2) {
         printf("Usage: gameboy-emulator <rom file>");
         return 1;
+    } else if (argc > 2 and std::string(argv[2]) == "--trace") {
+        trace = true;
     }
     printf("Running %s\n", argv[1]);
 
@@ -32,13 +36,12 @@ int main(int argc, char* argv[]) {
 
     MMU mmu = MMU();
     mmu.loadRom(data);
-    printf("Entrypoint: %02x %02x %02x %02x\n", mmu.read(0x0100), mmu.read(0x0101), mmu.read(0x0102), mmu.read(0x0103));
 
     CPU cpu = CPU(mmu);
     cpu.reset();
-    cpu.printState();
-    printf("%02x\n", cpu.fetch16());
-    cpu.printState();
 
-    return 0;
+    while (true) {
+        if (trace) cpu.printState();
+        cpu.step();
+    }
 }

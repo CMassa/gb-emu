@@ -55,6 +55,7 @@ void CPU::reset() {
 }
 
 void CPU::printState() {
+    // Prints state on Gameboy Doctor format
     printf("A:%02X F:%02X B:%02X C:%02X D:%02X E:%02X H:%02X L:%02X SP:%04X PC:%04X PCMEM:%02X,%02X,%02X,%02X\n",
         a, f, b, c, d, e, h, l, sp, pc,
         mmu.read(pc), mmu.read(pc + 1), mmu.read(pc + 2), mmu.read(pc + 3));
