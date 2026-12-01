@@ -40,4 +40,9 @@ struct CPU {
 
     int step();
 
+    uint8_t getReg8(int i);
+    void setReg8(int i, uint8_t v);
+    uint16_t getReg16(int i);
+    void setReg16(int i, uint16_t v);
+
 };

@@ -82,3 +82,47 @@ int CPU::step() {
             exit(1);
     }
 }
+
+uint8_t CPU::getReg8(int i) {
+    switch (i) {
+        case 0: return b;
+        case 1: return c;
+        case 2: return d;
+        case 3: return e;
+        case 4: return h;
+        case 5: return l;
+        case 6: return mmu.read(hl());
+        default: return a;
+    }
+}
+
+void CPU::setReg8(int i, uint8_t v) {
+    switch (i) {
+        case 0: b = v; break;
+        case 1: c = v; break;
+        case 2: d = v; break;
+        case 3: e = v; break;
+        case 4: h = v; break;
+        case 5: l = v; break;
+        case 6: mmu.write(hl(), v); break;
+        default: a = v; break;
+    }
+}
+
+uint16_t CPU::getReg16(int i) {
+    switch (i) {
+        case 0: return bc();
+        case 1: return de();
+        case 2: return hl();
+        default: return sp;
+    }
+}
+
+void CPU::setReg16(int i, uint16_t v) {
+    switch (i) {
+        case 0: setBC(v); break;
+        case 1: setDE(v); break;
+        case 2: setHL(v); break;
+        default: sp = v; break;
+    }
+}
