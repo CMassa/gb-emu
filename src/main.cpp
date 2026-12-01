@@ -37,6 +37,8 @@ int main(int argc, char* argv[]) {
     CPU cpu = CPU(mmu);
     cpu.reset();
     cpu.printState();
+    printf("%02x\n", cpu.fetch16());
+    cpu.printState();
 
     return 0;
 }

@@ -1,6 +1,7 @@
 #pragma once
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 #include "mmu.h"
 
 const uint8_t FLAG_Z = 0x80; // Zero flag
@@ -33,5 +34,10 @@ struct CPU {
 
     void reset();
     void printState();
+
+    uint8_t fetch8();
+    uint16_t fetch16();
+
+    int step();
 
 };

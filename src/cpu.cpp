@@ -59,3 +59,25 @@ void CPU::printState() {
         a, f, b, c, d, e, h, l, sp, pc,
         mmu.read(pc), mmu.read(pc + 1), mmu.read(pc + 2), mmu.read(pc + 3));
 }
+
+uint8_t CPU::fetch8() {
+    uint8_t value = mmu.read(pc);
+    ++pc;
+    return value;
+}
+
+uint16_t CPU::fetch16() {
+    uint8_t lo = fetch8();
+    uint8_t hi = fetch8();
+    return hi << 8 | lo;
+}
+
+int CPU::step() {
+    uint8_t op = fetch8();
+    switch(op) {
+        case 0x00: return 4; // NOP
+        default:
+            printf("Unknown opcode %02X at %04X\n", op, pc - 1);
+            exit(1);
+    }
+}
