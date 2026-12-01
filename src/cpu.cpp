@@ -75,8 +75,31 @@ uint16_t CPU::fetch16() {
 
 int CPU::step() {
     uint8_t op = fetch8();
+
+    // LD r, r
+    if (op >= 0x40 && op <= 0x7F && op != 0x76) { 
+        int src = op & 7;
+        int dst = (op >> 3) & 7;
+        setReg8(dst, getReg8(src));
+        return (src == 6 || dst == 6) ? 8 : 4;
+    }
+
     switch(op) {
         case 0x00: return 4; // NOP
+        case 0xC3: pc = fetch16(); return 16; // JP nn
+        // LD r, n8
+        case 0x06: case 0x0E: case 0x16: case 0x1E: 
+        case 0x26: case 0x2E: case 0x36: case 0x3E: { 
+            int r = (op >> 3) & 7;
+            setReg8(r, fetch8());
+            return (r == 6) ? 12 : 8;
+        }
+        // LD r, n16
+        case 0x01: case 0x11: case 0x21: case 0x31: {
+            int r = (op >> 4) & 3;
+            setReg16(r, fetch16());
+            return 12;
+        }
         default:
             printf("Unknown opcode %02X at %04X\n", op, pc - 1);
             exit(1);
@@ -84,6 +107,11 @@ int CPU::step() {
 }
 
 uint8_t CPU::getReg8(int i) {
+    /*
+       | 0  | 1  | 2  | 3  | 4  | 5  | 6  | 7  |
+       |----+----+----+----+----+----+----+----|
+       | B  | C  | D  | E  | H  | L  |(HL)| A  |
+    */
     switch (i) {
         case 0: return b;
         case 1: return c;
