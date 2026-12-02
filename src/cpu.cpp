@@ -106,6 +106,10 @@ int CPU::step() {
         case 0x32: mmu.write(hl(), a); setHL(hl() - 1); return 8; // LD [HL-], A
         case 0x2A: a = mmu.read(hl()); setHL(hl() + 1); return 8; // LD A, [HL+]
         case 0x3A: a = mmu.read(hl()); setHL(hl() - 1); return 8; // LD A, [HL-]
+        case 0xE0: mmu.write(0xFF00 + fetch8(), a); return 12; // LDH [a8], A
+        case 0xF0: a = mmu.read(0xFF00 + fetch8()); return 12; // LDH A, [a8]
+        case 0xE2: mmu.write(0xFF00 + c, a); return 8; // LD [C], A
+        case 0xF2: a = mmu.read(0xFF00 + c); return 8; // LD A, [C]
         default:
             printf("Unknown opcode %02X at %04X\n", op, pc - 1);
             exit(1);
