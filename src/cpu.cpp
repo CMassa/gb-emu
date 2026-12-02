@@ -87,19 +87,25 @@ int CPU::step() {
     switch(op) {
         case 0x00: return 4; // NOP
         case 0xC3: pc = fetch16(); return 16; // JP nn
-        // LD r, n8
         case 0x06: case 0x0E: case 0x16: case 0x1E: 
-        case 0x26: case 0x2E: case 0x36: case 0x3E: { 
+        case 0x26: case 0x2E: case 0x36: case 0x3E: { // LD r, n8
             int r = (op >> 3) & 7;
             setReg8(r, fetch8());
             return (r == 6) ? 12 : 8;
         }
-        // LD r, n16
-        case 0x01: case 0x11: case 0x21: case 0x31: {
+        case 0x01: case 0x11: case 0x21: case 0x31: { // LD r, n16
             int r = (op >> 4) & 3;
             setReg16(r, fetch16());
             return 12;
         }
+        case 0x02: mmu.write(bc(), a); return 8; // LD [BC], A
+        case 0x12: mmu.write(de(), a); return 8; // LD [DE], A
+        case 0x0A: a = mmu.read(bc()); return 8; // LD A, [BC]
+        case 0x1A: a = mmu.read(de()); return 8; // LD A, [DE]
+        case 0x22: mmu.write(hl(), a); setHL(hl() + 1); return 8; // LD [HL+], A
+        case 0x32: mmu.write(hl(), a); setHL(hl() - 1); return 8; // LD [HL-], A
+        case 0x2A: a = mmu.read(hl()); setHL(hl() + 1); return 8; // LD A, [HL+]
+        case 0x3A: a = mmu.read(hl()); setHL(hl() - 1); return 8; // LD A, [HL-]
         default:
             printf("Unknown opcode %02X at %04X\n", op, pc - 1);
             exit(1);
