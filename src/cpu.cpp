@@ -119,6 +119,17 @@ int CPU::step() {
             return 20;
         }
         case 0xF9: sp = hl(); return 8; // LD SP, HL
+        case 0x04: case 0x0C: case 0x14: case 0x1C:
+        case 0x24: case 0x2C: case 0x34: case 0x3C: { // INC r
+            int r = (op >> 3) & 7;
+            uint8_t old = getReg8(r);
+            uint8_t result = old + 1;
+            setReg8(r, result);
+            setFlag(FLAG_Z, result == 0);
+            setFlag(FLAG_N, false);
+            setFlag(FLAG_H, (old & 0xF) == 0xF);
+            return (r == 6) ? 12 : 4;
+        }
         default:
             printf("Unknown opcode %02X at %04X\n", op, pc - 1);
             exit(1);
