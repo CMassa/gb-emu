@@ -130,6 +130,32 @@ int CPU::step() {
             setFlag(FLAG_H, (old & 0xF) == 0xF);
             return (r == 6) ? 12 : 4;
         }
+        case 0x05: case 0x0D: case 0x15: case 0x1D:
+        case 0x25: case 0x2D: case 0x35: case 0x3D: { // DEC r
+            int r = (op >> 3) & 7;
+            uint8_t old = getReg8(r);
+            uint8_t result = old - 1;
+            setReg8(r, result);
+            setFlag(FLAG_Z, result == 0);
+            setFlag(FLAG_N, true);
+            setFlag(FLAG_H, (old & 0xF) == 0);
+            return (r == 6) ? 12 : 4;
+        }
+        case 0x03: case 0x13: case 0x23: case 0x33: { // INC rr
+            int r = (op >> 4) & 3;
+            setReg16(r, getReg16(r) + 1);
+            return 8;
+        }
+        case 0x0B: case 0x1B: case 0x2B: case 0x3B: { // DEC rr
+            int r = (op >> 4) & 3;
+            setReg16(r, getReg16(r) - 1);
+            return 8;
+        }
+        case 0x18: { // JR e8
+            int8_t offset = (int8_t) fetch8();
+            pc = pc + offset;
+            return 12;
+        }
         default:
             printf("Unknown opcode %02X at %04X\n", op, pc - 1);
             exit(1);
