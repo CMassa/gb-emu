@@ -14,6 +14,7 @@ struct CPU {
     MMU& mmu;
     uint8_t a = 0, f = 0, b = 0, c = 0, d = 0, e = 0, h = 0, l = 0;
     uint16_t sp = 0, pc = 0;
+    bool ime = false; // Interrupt Master Enable
 
     CPU(MMU& m) : mmu(m) {}
 
@@ -49,4 +50,6 @@ struct CPU {
 
     void push16(uint16_t v);
     uint16_t pop16();
+
+    void alu(int op, uint8_t v);
 };

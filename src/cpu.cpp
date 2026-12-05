@@ -84,6 +84,13 @@ int CPU::step() {
         return (src == 6 || dst == 6) ? 8 : 4;
     }
 
+    // ALU opcodes (0x80 - 0xBF)
+    if (op >= 0x80 && op <= 0xBF) {
+        int r = op & 7;
+        alu((op >> 3) & 7, getReg8(r));
+        return (r == 6) ? 8 : 4;
+    }
+
     switch(op) {
         case 0x00: return 4; // NOP
         case 0xC3: pc = fetch16(); return 16; // JP nn
@@ -188,6 +195,109 @@ int CPU::step() {
             else setReg16(r, v);
             return 12;
         }
+        case 0xCD: { // CALL a16
+            uint16_t addr = fetch16();
+            push16(pc);
+            pc = addr;
+            return 24;
+        }
+        case 0xC9: { // RET
+            pc = pop16();
+            return 16;
+        }
+        case 0xC4: case 0xCC: case 0xD4: case 0xDC: { // CALL cc, a16
+            int cc = (op >> 3) & 3;
+            uint16_t addr = fetch16();
+            if (condition(cc)) {
+                push16(pc);
+                pc = addr;
+                return 24;
+            }
+            return 12;
+        }
+        case 0xC0: case 0xC8: case 0xD0: case 0xD8: { // RET cc
+            int cc = (op >> 3) & 3;
+            if (condition(cc)) {
+                pc = pop16();
+                return 20;
+            }
+            return 8;
+        }
+        case 0xC7: case 0xCF: case 0xD7: case 0xDF: 
+        case 0xE7: case 0xEF: case 0xF7: case 0xFF: { // RST
+            push16(pc);
+            pc = op & 0x38;
+            return 16;
+        }
+        case 0xD9: { // RETI
+            pc = pop16();
+            ime = true;
+            return 16;
+        }
+        case 0xC6: case 0xCE: case 0xD6: case 0xDE: 
+        case 0xE6: case 0xEE: case 0xF6: case 0xFE: { // ALU_OP r, n8
+            alu((op >> 3) & 7, fetch8()); 
+            return 8;
+        }
+        case 0x09: case 0x19: case 0x29: case 0x39: { // ADD HL, rr
+            uint16_t r = (op >> 4) & 3;
+            uint16_t v = getReg16(r);
+            setFlag(FLAG_N, false);
+            setFlag(FLAG_H, ((hl() & 0xFFF) + (v & 0xFFF)) > 0xFFF);
+            setFlag(FLAG_C, (hl() + v) > 0xFFFF);
+            setHL(hl() + v);
+            return 8;
+        }
+        case 0xE8: { // ADD SP, e8
+            int8_t e = (int8_t) fetch8();
+            uint8_t u = (uint8_t) e;
+            setFlag(FLAG_Z, false);
+            setFlag(FLAG_N, false);
+            setFlag(FLAG_H, ((sp & 0xF) + (u & 0xF)) > 0xF);
+            setFlag(FLAG_C, ((sp & 0xFF) + u) > 0xFF);
+            uint16_t result = sp + e;
+            sp = result;
+            return 16;
+        }
+        case 0xF8: { // LD HL, SP+e8
+            int8_t e = (int8_t) fetch8();
+            uint8_t u = (uint8_t) e;
+            setFlag(FLAG_Z, false);
+            setFlag(FLAG_N, false);
+            setFlag(FLAG_H, ((sp & 0xF) + (u & 0xF)) > 0xF);
+            setFlag(FLAG_C, ((sp & 0xFF) + u) > 0xFF);
+            uint16_t result = sp + e;
+            setHL(result);
+            return 12;
+        }
+        case 0x07: { // RLCA
+            uint8_t out = a >> 7;
+            a = (a << 1) | out;
+            f = 0;
+            setFlag(FLAG_C, out);
+            return 4;
+        }
+        case 0x0F: { // RRCA
+            uint8_t out = a << 7;
+            a = out | (a >> 1);
+            f = 0;
+            setFlag(FLAG_C, out);
+            return 4;
+        }
+        case 0x17: { // RLA
+            uint8_t out = a >> 7;
+            a = (a << 1) | getFlag(FLAG_C);
+            f = 0;
+            setFlag(FLAG_C, out);
+            return 4;
+        }
+        case 0x1F: { // RRA
+            uint8_t out = a << 7;
+            a = getFlag(FLAG_C) << 7 | (a >> 1);
+            f = 0;
+            setFlag(FLAG_C, out);
+            return 4;
+        }
         default:
             printf("Unknown opcode %02X at %04X\n", op, pc - 1);
             exit(1);
@@ -261,4 +371,79 @@ uint16_t CPU::pop16() {
     uint8_t lo = mmu.read(sp); ++sp;
     uint8_t hi = mmu.read(sp); ++sp;
     return (hi << 8) | lo;
+}
+
+void CPU::alu(int op, uint8_t v) {
+    switch (op) {
+        case 0: { // ADD
+            int r = a + v;
+            setFlag(FLAG_Z, (r & 0xFF) == 0);
+            setFlag(FLAG_N, false);
+            setFlag(FLAG_H, ((a & 0xF) + (v & 0xF)) > 0xF);
+            setFlag(FLAG_C, r > 0xFF);
+            a = r & 0xFF;
+            break;
+        }
+        case 1: { // ADC
+            int carry = getFlag(FLAG_C) ? 1 : 0;
+            int r = a + v + carry;
+            setFlag(FLAG_Z, (r & 0xFF) == 0);
+            setFlag(FLAG_N, false);
+            setFlag(FLAG_H, ((a & 0xF) + (v & 0xF) + carry) > 0xF);
+            setFlag(FLAG_C, r > 0xFF);
+            a = r & 0xFF;
+            break;
+        }
+        case 2: { // SUB
+            int r = a - v;
+            setFlag(FLAG_Z, (r & 0xFF) == 0);
+            setFlag(FLAG_N, true);
+            setFlag(FLAG_H, (a & 0xF) < (v & 0xF));
+            setFlag(FLAG_C, a < v);
+            a = r & 0xFF;
+            break;
+        }
+        case 3: { // SBC
+            int carry = getFlag(FLAG_C) ? 1 : 0;
+            int r = a - v - carry;
+            setFlag(FLAG_Z, (r & 0xFF) == 0);
+            setFlag(FLAG_N, true);
+            setFlag(FLAG_H, (a & 0xF) < (v & 0xF) + carry);
+            setFlag(FLAG_C, a < v + carry);
+            a = r & 0xFF;
+            break;
+        }
+        case 4: { // AND
+            a = a & v;
+            setFlag(FLAG_Z, a == 0);
+            setFlag(FLAG_N, false);
+            setFlag(FLAG_H, true);
+            setFlag(FLAG_C, false);
+            break;
+        }
+        case 5: { // XOR
+            a = a ^ v;
+            setFlag(FLAG_Z, a == 0);
+            setFlag(FLAG_N, false);
+            setFlag(FLAG_H, false);
+            setFlag(FLAG_C, false);
+            break;
+        }
+        case 6: { // OR
+            a = a | v;
+            setFlag(FLAG_Z, a == 0);
+            setFlag(FLAG_N, false);
+            setFlag(FLAG_H, false);
+            setFlag(FLAG_C, false);
+            break;
+        }
+        case 7: { // CP
+            int r = a - v;
+            setFlag(FLAG_Z, (r & 0xFF) == 0);
+            setFlag(FLAG_N, true);
+            setFlag(FLAG_H, (a & 0xF) < (v & 0xF));
+            setFlag(FLAG_C, a < v);
+            break;
+        }
+    }
 }
