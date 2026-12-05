@@ -156,6 +156,25 @@ int CPU::step() {
             pc = pc + offset;
             return 12;
         }
+        case 0x20: case 0x28: case 0x30: case 0x38: { // JR cc
+            int cc = (op >> 3) & 3;
+            int8_t offset = (int8_t) fetch8();
+            if (condition(cc)) {
+                pc = pc + offset;
+                return 12;
+            }
+            return 8;
+        }
+        case 0xC2: case 0xCA: case 0xD2: case 0xDA: { // JP cc, a16
+            int cc = (op >> 3) & 3;
+            uint16_t addr = fetch16();
+            if (condition(cc)) {
+                pc = addr;
+                return 16;
+            }
+            return 12;
+        }
+        case 0xE9: pc = hl(); return 4; // JP HL
         default:
             printf("Unknown opcode %02X at %04X\n", op, pc - 1);
             exit(1);
@@ -208,5 +227,14 @@ void CPU::setReg16(int i, uint16_t v) {
         case 1: setDE(v); break;
         case 2: setHL(v); break;
         default: sp = v; break;
+    }
+}
+
+bool CPU::condition(int cc) {
+    switch (cc) {
+        case 0: return !getFlag(FLAG_Z);
+        case 1: return getFlag(FLAG_Z);
+        case 2: return !getFlag(FLAG_C);
+        default: return getFlag(FLAG_C);
     }
 }

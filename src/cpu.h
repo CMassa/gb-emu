@@ -45,4 +45,6 @@ struct CPU {
     uint16_t getReg16(int i);
     void setReg16(int i, uint16_t v);
 
+    bool condition(int cc);
+
 };
