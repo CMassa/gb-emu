@@ -298,6 +298,40 @@ int CPU::step() {
             setFlag(FLAG_C, out);
             return 4;
         }
+        case 0x2F: { // CPL
+            a = ~a;
+            setFlag(FLAG_N, true);
+            setFlag(FLAG_H, true);
+            return 4;
+        }
+        case 0x37: { // SCF
+            setFlag(FLAG_N, false);
+            setFlag(FLAG_H, false);
+            setFlag(FLAG_C, true);
+            return 4;
+        }
+        case 0x3F: { // CCF
+            setFlag(FLAG_N, false);
+            setFlag(FLAG_H, false);
+            setFlag(FLAG_C, !getFlag(FLAG_C));
+            return 4;
+        }
+        case 0x27: { // DAA
+            if (!getFlag(FLAG_N)) {
+                if (getFlag(FLAG_C) || a > 0x99) { a += 0x60; setFlag(FLAG_C, true); }
+                if (getFlag(FLAG_H) || (a & 0x0F) > 0x09) { a += 0x06; }
+            } else {
+                if (getFlag(FLAG_C)) a -= 0x60;
+                if (getFlag(FLAG_H)) a -= 0x06;
+            }
+            setFlag(FLAG_Z, a == 0);
+            setFlag(FLAG_H, false);
+            return 4;
+        }
+        case 0xF3: ime = false; return 4; // DI
+        case 0xFB: ime = true; return 4; // EI
+        case 0x76: halted = true; return 4; // HALT
+        case 0x10: fetch8(); return 4; // STOP
         default:
             printf("Unknown opcode %02X at %04X\n", op, pc - 1);
             exit(1);
