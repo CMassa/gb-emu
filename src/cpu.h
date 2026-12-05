@@ -47,4 +47,6 @@ struct CPU {
 
     bool condition(int cc);
 
+    void push16(uint16_t v);
+    uint16_t pop16();
 };

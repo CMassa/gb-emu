@@ -175,6 +175,19 @@ int CPU::step() {
             return 12;
         }
         case 0xE9: pc = hl(); return 4; // JP HL
+        case 0xC5: case 0xD5: case 0xE5: case 0xF5: { // PUSH rr
+            int r = (op >> 4) & 3;
+            if (r == 3) push16(af());
+            else push16(getReg16(r));
+            return 16;
+        }
+        case 0xC1: case 0xD1: case 0xE1: case 0xF1: { // POP rr
+            int r = (op >> 4) & 3;
+            uint16_t v = pop16();
+            if (r == 3) setAF(v);
+            else setReg16(r, v);
+            return 12;
+        }
         default:
             printf("Unknown opcode %02X at %04X\n", op, pc - 1);
             exit(1);
@@ -237,4 +250,15 @@ bool CPU::condition(int cc) {
         case 2: return !getFlag(FLAG_C);
         default: return getFlag(FLAG_C);
     }
+}
+
+void CPU::push16(uint16_t v) {
+    --sp; mmu.write(sp, v >> 8);    // high byte
+    --sp; mmu.write(sp, v & 0xFF);  // low byte
+}
+
+uint16_t CPU::pop16() {
+    uint8_t lo = mmu.read(sp); ++sp;
+    uint8_t hi = mmu.read(sp); ++sp;
+    return (hi << 8) | lo;
 }
