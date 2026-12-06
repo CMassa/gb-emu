@@ -332,6 +332,9 @@ int CPU::step() {
         case 0xFB: ime = true; return 4; // EI
         case 0x76: halted = true; return 4; // HALT
         case 0x10: fetch8(); return 4; // STOP
+        case 0xCB: { // CB
+            return executeCB(fetch8());
+        }
         default:
             printf("Unknown opcode %02X at %04X\n", op, pc - 1);
             exit(1);
@@ -480,4 +483,118 @@ void CPU::alu(int op, uint8_t v) {
             break;
         }
     }
+}
+
+int CPU::executeCB(uint8_t op) {
+    int x = op >> 6; // (0 = rotate/shift group, 1 = BIT, 2 = RES, 3 = SET)
+    int y = (op >> 3) & 7; // Number to rotate/shift or bit number
+    int z = op & 7; // Register
+    uint8_t v = getReg8(z);
+
+    int cycles = (z == 6) ? 16 : 8;
+
+    switch (x) {
+        case 0: { // rotate/switch
+            switch (y) {
+                case 0: {// RLC
+                    uint8_t out = v >> 7;
+                    uint8_t r = (v << 1) | out;
+                    setFlag(FLAG_Z, r == 0);
+                    setFlag(FLAG_N, false);
+                    setFlag(FLAG_H, false);
+                    setFlag(FLAG_C, out);
+                    setReg8(z, r);
+                    break;
+                }
+                case 1: { // RRC
+                    uint8_t out = v & 1;
+                    uint8_t r = (v >> 1) | (out << 7);
+                    setFlag(FLAG_Z, r == 0);
+                    setFlag(FLAG_N, false);
+                    setFlag(FLAG_H, false);
+                    setFlag(FLAG_C, out);
+                    setReg8(z, r);
+                    break;
+                }
+                case 2: { // RL
+                    bool oldC = getFlag(FLAG_C);
+                    uint8_t out = v >> 7;
+                    uint8_t r = (v << 1) | oldC;
+                    setFlag(FLAG_Z, r == 0);
+                    setFlag(FLAG_N, false);
+                    setFlag(FLAG_H, false);
+                    setFlag(FLAG_C, out);
+                    setReg8(z, r);
+                    break;
+                }
+                case 3: { // RR
+                    bool oldC = getFlag(FLAG_C);
+                    uint8_t out = v & 1;
+                    uint8_t r = (v >> 1) | (oldC << 7);
+                    setFlag(FLAG_Z, r == 0);
+                    setFlag(FLAG_N, false);
+                    setFlag(FLAG_H, false);
+                    setFlag(FLAG_C, out);
+                    setReg8(z, r);
+                    break;
+                }
+                case 4: { // SLA
+                    uint8_t out = v >> 7;
+                    uint8_t r = v << 1;
+                    setFlag(FLAG_Z, r == 0);
+                    setFlag(FLAG_N, false);
+                    setFlag(FLAG_H, false);
+                    setFlag(FLAG_C, out);
+                    setReg8(z, r);
+                    break;
+                }
+                case 5: { // SRA
+                    uint8_t out = v & 1;
+                    uint8_t r = (v & 0x80) | (v >> 1);
+                    setFlag(FLAG_Z, r == 0);
+                    setFlag(FLAG_N, false);
+                    setFlag(FLAG_H, false);
+                    setFlag(FLAG_C, out);
+                    setReg8(z, r);
+                    break;
+                }
+                case 6: { // SWAP
+                    uint8_t r = (v << 4) | (v >> 4);
+                    setFlag(FLAG_Z, r == 0);
+                    setFlag(FLAG_N, false);
+                    setFlag(FLAG_H, false);
+                    setFlag(FLAG_C, false);
+                    setReg8(z, r);
+                    break;
+                }
+                case 7: { // SRL
+                    uint8_t out = v & 1;
+                    uint8_t r = v >> 1;
+                    setFlag(FLAG_Z, r == 0);
+                    setFlag(FLAG_N, false);
+                    setFlag(FLAG_H, false);
+                    setFlag(FLAG_C, out);
+                    setReg8(z, r);
+                    break;
+                }
+            }
+            break;
+        }
+        case 1: { // BIT y, v
+            setFlag(FLAG_Z, (v & (1 << y)) == 0);
+            setFlag(FLAG_N, false);
+            setFlag(FLAG_H, true);
+            if (z == 6) cycles = 12;
+            break;
+        }
+        case 2: { // RES y, v
+            setReg8(z, v & ~(1 << y));
+            break;
+        }
+        case 3: { // SET y, v
+            setReg8(z, v | (1 << y));
+            break;
+        }
+    }
+    return cycles;
 }

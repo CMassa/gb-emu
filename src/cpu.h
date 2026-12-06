@@ -53,4 +53,6 @@ struct CPU {
     uint16_t pop16();
 
     void alu(int op, uint8_t v);
+
+    int executeCB(uint8_t op);
 };
