@@ -7,6 +7,9 @@ uint8_t MMU::read(uint16_t addr) {
 }
 
 void MMU::write(uint16_t addr, uint8_t value) {
+    if (addr == 0xFF02 && value == 0x81) {
+        fprintf(stderr, "%c", memory[0xFF01]);
+    }
     if (addr < 0x8000) return; // Do not write ROM
     if (addr >= 0xE000 && addr <= 0xFDFF) addr -= 0x2000; // Align to WRAM space
     if (addr >= 0xFEA0 && addr <= 0xFEFF) return; // Ignore unusable area write
