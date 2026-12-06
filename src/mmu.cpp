@@ -1,12 +1,17 @@
 #include "mmu.h"
 
 uint8_t MMU::read(uint16_t addr) {
+    if (addr == 0xFF44) return 0x90;
     if (addr >= 0xE000 && addr <= 0xFDFF) addr -= 0x2000; // Align to WRAM space
     if (addr >= 0xFEA0 && addr <= 0xFEFF) return 0xFF; // Unusable area returns FF
     return memory[addr];
 }
 
 void MMU::write(uint16_t addr, uint8_t value) {
+    if (addr == 0xFF04) {
+        memory[0xFF04] = 0;
+        return;
+    }
     if (addr == 0xFF02 && value == 0x81) {
         fprintf(stderr, "%c", memory[0xFF01]);
     }

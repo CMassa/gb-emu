@@ -5,6 +5,7 @@
 #include <cstdio>
 #include "mmu.h"
 #include "cpu.h"
+#include "timer.h"
 
 int main(int argc, char* argv[]) {
 
@@ -16,7 +17,7 @@ int main(int argc, char* argv[]) {
     } else if (argc > 2 and std::string(argv[2]) == "--trace") {
         trace = true;
     }
-    printf("Running %s\n", argv[1]);
+    //printf("Running %s\n", argv[1]);
 
     std::ifstream file(argv[1], std::ios::binary);
     if (!file) { printf("Cannot open file\n"); return 1; }
@@ -24,7 +25,7 @@ int main(int argc, char* argv[]) {
         (std::istreambuf_iterator<char>(file)),
         std::istreambuf_iterator<char>()
     );
-    printf("Size: %zu bytes\n", data.size());
+    /*printf("Size: %zu bytes\n", data.size());
     printf("ROM Name: ");
     for(uint16_t address = 0x0134; address <= 0x0143; ++address) {
         if (data[address] == 0x00) break;
@@ -32,7 +33,7 @@ int main(int argc, char* argv[]) {
     }
     printf("\n");
     printf("Cartridge type: 0x%02x\n", data[0x147]);
-    printf("ROM size: %d\n", 32768 << data[0x148]);
+    printf("ROM size: %d\n", 32768 << data[0x148]);*/
 
     MMU mmu = MMU();
     mmu.loadRom(data);
@@ -40,8 +41,13 @@ int main(int argc, char* argv[]) {
     CPU cpu = CPU(mmu);
     cpu.reset();
 
+    Timer timer = Timer(mmu);
+
+    uint64_t total_cycles = 0;
     while (true) {
         if (trace) cpu.printState();
-        cpu.step();
+        int cycles = cpu.step();
+        timer.tick(cycles);
+        total_cycles += cycles;
     }
 }
