@@ -74,6 +74,9 @@ uint16_t CPU::fetch16() {
 }
 
 int CPU::step() {
+    int ic = handleInterrupts();
+    if (ic > 0) return ic;
+
     uint8_t op = fetch8();
 
     // LD r, r
@@ -597,4 +600,21 @@ int CPU::executeCB(uint8_t op) {
         }
     }
     return cycles;
+}
+
+int CPU::handleInterrupts() {
+    // IE & IF & 0x1F [ Joypad (4) / Serial (3) / Timer (2) / LCD (1) / VBlank (0) ]
+    uint8_t pending = mmu.read(0xFFFF) & mmu.read(0xFF0F) & 0x1F;
+    if (!ime || pending == 0) return 0;
+    for (int bit = 0; bit < 5; ++bit) {
+        if (pending & (1 << bit)) {
+            ime = false;
+            // Reset interrupt flag (IF)
+            mmu.memory[0xFF0F] &= ~(1 << bit);
+            push16(pc);
+            pc = 0x40 + bit * 8;
+            return 20;
+        }
+    }
+    return 0;
 }

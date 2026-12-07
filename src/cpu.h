@@ -55,4 +55,6 @@ struct CPU {
     void alu(int op, uint8_t v);
 
     int executeCB(uint8_t op);
+
+    int handleInterrupts();
 };
