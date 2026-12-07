@@ -1,0 +1,20 @@
+#pragma once
+#include <array>
+#include "mmu.h"
+
+const uint16_t LY = 0xFF44;
+const int DOTS_PER_LINE = 456;
+const int SCREEN_WIDTH = 160;
+const int SCREEN_HEIGHT = 144; // Visible lines; VBlank starts at this LY
+const int LINES_PER_FRAME = 154; // LY goes 0..153
+const uint16_t STAT = 0xFF41;
+
+struct PPU {
+    MMU& mmu;
+    int dots = 0; // cycles into the current line
+    int frame_count = 0;
+    std::array<uint8_t, SCREEN_WIDTH * SCREEN_HEIGHT> frame_buffer{};
+
+    PPU(MMU& m) : mmu(m) {}
+    void tick(int cycles);
+};

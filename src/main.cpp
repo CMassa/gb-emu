@@ -6,6 +6,7 @@
 #include "mmu.h"
 #include "cpu.h"
 #include "timer.h"
+#include "ppu.h"
 
 int main(int argc, char* argv[]) {
 
@@ -43,11 +44,14 @@ int main(int argc, char* argv[]) {
 
     Timer timer = Timer(mmu);
 
+    PPU ppu = PPU(mmu);
+
     uint64_t total_cycles = 0;
     while (true) {
         if (trace) cpu.printState();
         int cycles = cpu.step();
         timer.tick(cycles);
+        ppu.tick(cycles);
         total_cycles += cycles;
     }
 }
