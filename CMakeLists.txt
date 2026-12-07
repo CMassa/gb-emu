@@ -9,5 +9,6 @@ add_executable(${PROJECT_NAME}
     src/mmu.cpp
     src/cpu.cpp
     src/timer.cpp
+    src/ppu.cpp
 )
 target_compile_options(${PROJECT_NAME} PRIVATE -Wall -Wextra)
