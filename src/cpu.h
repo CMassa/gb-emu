@@ -15,7 +15,9 @@ struct CPU {
     uint8_t a = 0, f = 0, b = 0, c = 0, d = 0, e = 0, h = 0, l = 0;
     uint16_t sp = 0, pc = 0;
     bool ime = false; // Interrupt Master Enable
+    bool imePending = false;
     bool halted = false;
+    bool trace = false;
 
     CPU(MMU& m) : mmu(m) {}
 
@@ -35,12 +37,14 @@ struct CPU {
     void setFlag(uint8_t flag, bool on);
 
     void reset();
+    void setTrace(bool trace);
     void printState();
 
     uint8_t fetch8();
     uint16_t fetch16();
 
     int step();
+    int execute(uint8_t op);
 
     uint8_t getReg8(int i);
     void setReg8(int i, uint8_t v);

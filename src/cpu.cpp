@@ -74,11 +74,22 @@ uint16_t CPU::fetch16() {
 }
 
 int CPU::step() {
+    if (halted) {
+        uint8_t pending = mmu.read(0xFFFF) & mmu.read(0xFF0F) & 0x1F; // IE & IF
+        if (pending == 0) return 4; // Sleep
+        halted = false;
+    }
     int ic = handleInterrupts();
     if (ic > 0) return ic;
-
+    bool enableAfter = imePending;
     uint8_t op = fetch8();
+    int cycles = execute(op);
 
+    if (enableAfter && imePending) { ime = true; imePending = false; }
+    return cycles;
+}
+
+int CPU::execute(uint8_t op) {
     // LD r, r
     if (op >= 0x40 && op <= 0x7F && op != 0x76) { 
         int src = op & 7;
@@ -331,8 +342,8 @@ int CPU::step() {
             setFlag(FLAG_H, false);
             return 4;
         }
-        case 0xF3: ime = false; return 4; // DI
-        case 0xFB: ime = true; return 4; // EI
+        case 0xF3: ime = false; imePending = false; return 4; // DI
+        case 0xFB: imePending = true; return 4; // EI
         case 0x76: halted = true; return 4; // HALT
         case 0x10: fetch8(); return 4; // STOP
         case 0xCB: { // CB
