@@ -43,6 +43,25 @@ void PPU::tick(int cycles) {
             mmu.requestInterrupt(1);
         }
     }
+
+    /* DEBUG
+    if (frame_count == 60) {
+        for (int tile = 0; tile < 64; ++tile) {
+            uint16_t addr = 0x8000 + tile * 16;
+            for (int y = 0; y < 8; ++y) {
+                for (int x = 0; x < 8; ++x) {
+                    int color = tilePixel(addr, x, y);
+                    if (color == 0) printf(" ");
+                    else if (color == 1) printf(".");
+                    else if (color == 2) printf("+");
+                    else printf("#");
+                }
+                printf("\n");
+            }
+        }
+        exit(0);
+    }
+    */
 }
 
 int PPU::tilePixel(uint16_t addr, int x, int y) {
@@ -52,4 +71,16 @@ int PPU::tilePixel(uint16_t addr, int x, int y) {
     int bit = 7 - x;
     int color = (((hi >> bit) & 1) << 1) | ((lo >> bit) & 1);
     return color;
+}
+
+uint16_t PPU::tileAddress(uint8_t number) {
+    if (mmu.memory[LCDC] & 0x10) {
+        return 0x8000 + number * 16;
+    } else {
+        return 0x9000 + (int8_t) number * 16;
+    }
+}
+
+void PPU::renderLine(int ly) {
+
 }

@@ -10,14 +10,19 @@ const uint16_t LY = 0xFF44;
 const uint16_t STAT = 0xFF41; // LCD status
 const uint16_t LYC = 0xFF45;
 const uint16_t LCDC = 0xFF40; // LCD control
+const uint16_t SCX = 0xFF43;
+const uint16_t SCY = 0xFF42;
 
 struct PPU {
     MMU& mmu;
     int dots = 0; // cycles into the current line
     int frame_count = 0;
     std::array<uint8_t, SCREEN_WIDTH * SCREEN_HEIGHT> frame_buffer{};
+    std::array<uint8_t, SCREEN_WIDTH> line_color{};
 
     PPU(MMU& m) : mmu(m) {}
     void tick(int cycles);
     int tilePixel(uint16_t addr, int x, int y);
+    uint16_t tileAddress(uint8_t number);
+    void renderLine(int ly);
 };
