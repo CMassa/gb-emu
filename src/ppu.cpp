@@ -1,6 +1,13 @@
 #include "ppu.h"
 
 void PPU::tick(int cycles) {
+    if (!(mmu.memory[LCDC] & 0x80)) {
+        dots = 0;
+        mmu.memory[LY] = 0;
+        mmu.memory[STAT] &= 0xFC;
+        return;
+    }
+
     dots += cycles;
     if (dots >= DOTS_PER_LINE) {
         dots -= DOTS_PER_LINE;
@@ -36,4 +43,13 @@ void PPU::tick(int cycles) {
             mmu.requestInterrupt(1);
         }
     }
+}
+
+int PPU::tilePixel(uint16_t addr, int x, int y) {
+    // color number of pixel (x, y) in the tile stored in addr
+    uint8_t lo = mmu.memory[addr + y * 2];
+    uint8_t hi = mmu.memory[addr + y * 2 + 1];
+    int bit = 7 - x;
+    int color = (((hi >> bit) & 1) << 1) | ((lo >> bit) & 1);
+    return color;
 }

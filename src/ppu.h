@@ -9,6 +9,7 @@ const int LINES_PER_FRAME = 154; // LY goes 0..153
 const uint16_t LY = 0xFF44;
 const uint16_t STAT = 0xFF41; // LCD status
 const uint16_t LYC = 0xFF45;
+const uint16_t LCDC = 0xFF40; // LCD control
 
 struct PPU {
     MMU& mmu;
@@ -18,4 +19,5 @@ struct PPU {
 
     PPU(MMU& m) : mmu(m) {}
     void tick(int cycles);
+    int tilePixel(uint16_t addr, int x, int y);
 };
