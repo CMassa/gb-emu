@@ -2,12 +2,13 @@
 #include <array>
 #include "mmu.h"
 
-const uint16_t LY = 0xFF44;
 const int DOTS_PER_LINE = 456;
 const int SCREEN_WIDTH = 160;
 const int SCREEN_HEIGHT = 144; // Visible lines; VBlank starts at this LY
 const int LINES_PER_FRAME = 154; // LY goes 0..153
-const uint16_t STAT = 0xFF41;
+const uint16_t LY = 0xFF44;
+const uint16_t STAT = 0xFF41; // LCD status
+const uint16_t LYC = 0xFF45;
 
 struct PPU {
     MMU& mmu;
