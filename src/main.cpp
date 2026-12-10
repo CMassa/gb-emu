@@ -3,12 +3,14 @@
 #include <iterator>
 #include <cstdint>
 #include <cstdio>
+#include <SDL2/SDL.h>
 #include "mmu.h"
 #include "cpu.h"
 #include "timer.h"
 #include "ppu.h"
 
 int main(int argc, char* argv[]) {
+    SDL_Init(SDL_INIT_VIDEO);
 
     bool trace = false;
 
@@ -54,4 +56,5 @@ int main(int argc, char* argv[]) {
         ppu.tick(cycles);
         total_cycles += cycles;
     }
+    SDL_Quit();
 }

@@ -11,4 +11,9 @@ add_executable(${PROJECT_NAME}
     src/timer.cpp
     src/ppu.cpp
 )
+
+find_package(SDL2 REQUIRED)
+
+target_link_libraries(${PROJECT_NAME} PRIVATE SDL2::SDL2)
+
 target_compile_options(${PROJECT_NAME} PRIVATE -Wall -Wextra)
