@@ -36,6 +36,7 @@ void PPU::tick(int cycles) {
     mmu.memory[STAT] = (mmu.memory[STAT] & 0xFC) | mode;
 
     if (old_mode != mode) {
+        if (mode == 0) renderLine(mmu.memory[LY]);
         if ((mode == 0 && (mmu.memory[STAT] & 0x08)) || 
             (mode == 1 && (mmu.memory[STAT] & 0x10)) ||
             (mode == 2 && (mmu.memory[STAT] & 0x20))
@@ -44,8 +45,8 @@ void PPU::tick(int cycles) {
         }
     }
 
-    /* DEBUG
-    if (frame_count == 60) {
+    // DEBUG
+    /*if (frame_count == 100) {
         for (int tile = 0; tile < 64; ++tile) {
             uint16_t addr = 0x8000 + tile * 16;
             for (int y = 0; y < 8; ++y) {
@@ -60,8 +61,8 @@ void PPU::tick(int cycles) {
             }
         }
         exit(0);
-    }
-    */
+    }*/
+    
 }
 
 int PPU::tilePixel(uint16_t addr, int x, int y) {
@@ -82,5 +83,17 @@ uint16_t PPU::tileAddress(uint8_t number) {
 }
 
 void PPU::renderLine(int ly) {
-
+    uint16_t map = 0x9800;
+    if (mmu.memory[LCDC] & 0x08) map = 0x9C00;
+    for (int x = 0; x < SCREEN_WIDTH; ++x) {
+        int color = 0;
+        if (mmu.memory[LCDC] & 0x01) {
+            int bgX = (x + mmu.memory[SCX]) & 255;
+            int bgY = (ly + mmu.memory[SCY]) & 255;
+            int number = mmu.memory[map + (bgY / 8) * 32 + (bgX / 8)];
+            color = tilePixel(tileAddress(number), bgX % 8, bgY % 8);
+        }
+        line_color[x] = color;
+        frame_buffer[ly * SCREEN_WIDTH + x] = (mmu.memory[BGP] >> (color * 2)) & 3;
+    }
 }
