@@ -14,6 +14,8 @@ const uint16_t LCDC = 0xFF40; // LCD control
 const uint16_t SCX = 0xFF43;
 const uint16_t SCY = 0xFF42;
 const uint16_t BGP = 0xFF47;
+const uint16_t WY = 0xFF4A;
+const uint16_t WX = 0xFF4B;
 
 struct PPU {
     MMU& mmu;
@@ -21,6 +23,7 @@ struct PPU {
     int frame_count = 0;
     std::array<uint8_t, SCREEN_WIDTH * SCREEN_HEIGHT> frame_buffer{};
     std::array<uint8_t, SCREEN_WIDTH> line_color{};
+    int window_line = 0;
 
     PPU(MMU& m) : mmu(m) {}
     void tick(int cycles);

@@ -23,6 +23,7 @@ void PPU::tick(int cycles) {
         if (ly == SCREEN_HEIGHT) {
             mmu.requestInterrupt(0);
             frame_count++;
+            window_line = 0;
         }
     }
 
@@ -64,11 +65,12 @@ uint16_t PPU::tileAddress(uint8_t number) {
 }
 
 void PPU::renderLine(int ly) {
+    uint8_t lcdc = mmu.memory[LCDC];
     uint16_t map = 0x9800;
-    if (mmu.memory[LCDC] & 0x08) map = 0x9C00;
+    if (lcdc & 0x08) map = 0x9C00;
     for (int x = 0; x < SCREEN_WIDTH; ++x) {
         int color = 0;
-        if (mmu.memory[LCDC] & 0x01) {
+        if (lcdc & 0x01) {
             int bgX = (x + mmu.memory[SCX]) & 255;
             int bgY = (ly + mmu.memory[SCY]) & 255;
             int number = mmu.memory[map + (bgY / 8) * 32 + (bgX / 8)];
@@ -76,5 +78,22 @@ void PPU::renderLine(int ly) {
         }
         line_color[x] = color;
         frame_buffer[ly * SCREEN_WIDTH + x] = (mmu.memory[BGP] >> (color * 2)) & 3;
+    }
+    uint16_t window = 0x9800;
+    int wx = mmu.memory[WX] - 7; // Hardware quirk
+    if (lcdc & 0x40) window = 0x9C00;
+    if (lcdc & 0x01 and lcdc & 0x20 and ly >= mmu.memory[WY] and wx < 160) {
+        for (int x = 0; x < 160; ++x) {
+            int color = 0;
+            if (x >= wx) {
+                int winX = x - wx;
+                int winY = window_line;
+                int number = mmu.memory[window + (winY / 8) * 32 + (winX / 8)];
+                color = tilePixel(tileAddress(number), winX % 8, winY % 8);
+                line_color[x] = color;
+                frame_buffer[ly * SCREEN_WIDTH + x] = (mmu.memory[BGP] >> (color * 2)) & 3;
+            }
+        }
+        ++window_line;
     }
 }
