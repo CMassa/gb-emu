@@ -3,6 +3,7 @@
 #include <iterator>
 #include <cstdint>
 #include <cstdio>
+#include <string>
 #include <SDL2/SDL.h>
 #include "mmu.h"
 #include "cpu.h"
@@ -20,7 +21,6 @@ int main(int argc, char* argv[]) {
     } else if (argc > 2 and std::string(argv[2]) == "--trace") {
         trace = true;
     }
-    //printf("Running %s\n", argv[1]);
 
     std::ifstream file(argv[1], std::ios::binary);
     if (!file) { printf("Cannot open file\n"); return 1; }
@@ -28,15 +28,6 @@ int main(int argc, char* argv[]) {
         (std::istreambuf_iterator<char>(file)),
         std::istreambuf_iterator<char>()
     );
-    /*printf("Size: %zu bytes\n", data.size());
-    printf("ROM Name: ");
-    for(uint16_t address = 0x0134; address <= 0x0143; ++address) {
-        if (data[address] == 0x00) break;
-        printf("%c", data[address]);
-    }
-    printf("\n");
-    printf("Cartridge type: 0x%02x\n", data[0x147]);
-    printf("ROM size: %d\n", 32768 << data[0x148]);*/
 
     MMU mmu = MMU();
     mmu.loadRom(data);
@@ -48,13 +39,42 @@ int main(int argc, char* argv[]) {
 
     PPU ppu = PPU(mmu);
 
-    uint64_t total_cycles = 0;
-    while (true) {
-        if (trace) cpu.printState();
-        int cycles = cpu.step();
-        timer.tick(cycles);
-        ppu.tick(cycles);
-        total_cycles += cycles;
+    SDL_Window* window = SDL_CreateWindow("Game Boy", SDL_WINDOWPOS_CENTERED,
+        SDL_WINDOWPOS_CENTERED, 160 * 4, 144 * 4, 0);
+    SDL_Renderer* renderer = SDL_CreateRenderer(window, -1, 0);
+
+    SDL_Texture* texture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888,
+    SDL_TEXTUREACCESS_STREAMING, 160, 144);
+    uint32_t pixels[160 * 144];
+
+    const uint32_t COLORS[4] = { 0xFFFFFFFF, 0xFFAAAAAA, 0xFF555555, 0xFF000000 };
+
+    bool running = true;
+    while (running) {
+        uint32_t start = SDL_GetTicks();
+        SDL_Event event;
+        while (SDL_PollEvent(&event)) {
+            if (event.type == SDL_QUIT) running = false;
+        }
+        int frame_cycles = 0;
+        while (frame_cycles < 70224) { // 456 dots per line × 154 lines (144 visible + 10 VBlank) = 70224
+            if (trace) cpu.printState();
+            int cycles = cpu.step();
+            timer.tick(cycles);
+            ppu.tick(cycles);
+            frame_cycles += cycles;
+        }
+
+        for (int y = 0; y < 144; ++y) {
+            for (int x = 0; x < 160; ++x) {
+                pixels[y * 160 + x] = COLORS[ppu.frame_buffer[y * 160 + x]];
+            }
+        }
+        SDL_UpdateTexture(texture, nullptr, pixels, 160 * 4);
+        SDL_RenderCopy(renderer, texture, nullptr, nullptr);
+        SDL_RenderPresent(renderer);
+        uint32_t elapsed = SDL_GetTicks() - start;
+        if (elapsed < 16) SDL_Delay(16 - elapsed);
     }
     SDL_Quit();
 }
