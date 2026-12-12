@@ -1,6 +1,7 @@
 #pragma once
 #include <array>
 #include <cstdlib>
+#include <algorithm>
 #include "mmu.h"
 
 const int DOTS_PER_LINE = 456;
@@ -16,6 +17,7 @@ const uint16_t SCY = 0xFF42;
 const uint16_t BGP = 0xFF47;
 const uint16_t WY = 0xFF4A;
 const uint16_t WX = 0xFF4B;
+const uint16_t OAM = 0xFE00;
 
 struct PPU {
     MMU& mmu;
