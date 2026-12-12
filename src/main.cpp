@@ -9,6 +9,7 @@
 #include "cpu.h"
 #include "timer.h"
 #include "ppu.h"
+#include "joypad.h"
 
 int main(int argc, char* argv[]) {
     SDL_Init(SDL_INIT_VIDEO);
@@ -31,6 +32,9 @@ int main(int argc, char* argv[]) {
 
     MMU mmu = MMU();
     mmu.loadRom(data);
+
+    Joypad joypad;
+    mmu.joypad = &joypad;
 
     CPU cpu = CPU(mmu);
     cpu.reset();
@@ -55,6 +59,22 @@ int main(int argc, char* argv[]) {
         SDL_Event event;
         while (SDL_PollEvent(&event)) {
             if (event.type == SDL_QUIT) running = false;
+            if (event.type == SDL_KEYDOWN || event.type == SDL_KEYUP) {
+                bool pressed = (event.type == SDL_KEYDOWN);
+                bool known = true;
+                switch (event.key.keysym.sym) {
+                    case SDLK_UP: joypad.up = pressed; break;
+                    case SDLK_DOWN: joypad.down = pressed; break;
+                    case SDLK_LEFT: joypad.left = pressed; break;
+                    case SDLK_RIGHT: joypad.right = pressed; break;
+                    case SDLK_z: joypad.a = pressed; break;
+                    case SDLK_x: joypad.b = pressed; break;
+                    case SDLK_RETURN: joypad.start = pressed; break;
+                    case SDLK_BACKSPACE: joypad.select = pressed; break;
+                    default: known = false; break;
+                }
+                if (pressed && known && event.key.repeat == 0) mmu.requestInterrupt(4);
+            }
         }
         int frame_cycles = 0;
         while (frame_cycles < 70224) { // 456 dots per line × 154 lines (144 visible + 10 VBlank) = 70224

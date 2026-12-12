@@ -3,6 +3,7 @@
 #include <array>
 #include <vector>
 #include <cstdio>
+#include "joypad.h"
 
 /*
 | Addresses   | Name          | Description                              |
@@ -22,6 +23,7 @@
 struct MMU {
     std::array<uint8_t, 0x10000> memory{};
     std::vector<uint8_t> rom;
+    Joypad* joypad = nullptr;
 
     uint8_t read(uint16_t addr);
     void write(uint16_t addr, uint8_t value);

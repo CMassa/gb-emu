@@ -1,9 +1,10 @@
 #include "mmu.h"
 
 uint8_t MMU::read(uint16_t addr) {
-    if (addr == 0xFF0F) return memory[0xFF0F] | 0xE0; // IF
+    if (addr == 0xFF0F) return memory[addr] | 0xE0; // IF
     if (addr >= 0xE000 && addr <= 0xFDFF) addr -= 0x2000; // Align to WRAM space
     if (addr >= 0xFEA0 && addr <= 0xFEFF) return 0xFF; // Unusable area returns FF
+    if (addr == 0xFF00) return joypad->read(memory[addr] & 0x30); // Joypad
     return memory[addr];
 }
 
@@ -24,6 +25,10 @@ void MMU::write(uint16_t addr, uint8_t value) {
         for (int i = 0; i < 0xA0; ++i) {
             memory[0xFE00 + i] = read((value << 8) + i);
         }
+    }
+    if (addr == 0xFF00) {
+        memory[0xFF00] = value & 0x30;
+        return;
     }
     if (addr < 0x8000) return; // Do not write ROM
     if (addr >= 0xE000 && addr <= 0xFDFF) addr -= 0x2000; // Align to WRAM space
