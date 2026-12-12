@@ -22,4 +22,9 @@ cmake --build build
 
 ```sh
 ./build/gameboy-emulator path/to/rom.gb
+
+# Run tetris
+./build/gameboy-emulator roms/tetris.gb
 ```
+
+![alt text](image.png)
