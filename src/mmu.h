@@ -26,7 +26,9 @@ struct MMU {
     std::vector<uint8_t> ram;
 
     Joypad* joypad = nullptr;
-    int rom_bank = 1;
+    int rom_bank_low = 1;
+    int bank2 = 0;
+    int mode = 0; // 0: bank2 for ROM, RAM uses bank 0 / 1: bank2 picks RAM bank
     uint8_t cartridge_type = 0;
     bool ram_enabled = false;
 

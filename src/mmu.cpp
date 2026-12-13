@@ -3,10 +3,15 @@
 uint8_t MMU::read(uint16_t addr) {
     if (addr <= 0x3FFF) return rom[addr]; // ROM read
     if (addr >= 0xA000 and addr <= 0xBFFF) { // RAM read
-        if (ram_enabled and !ram.empty()) return ram[addr - 0xA000];
+        if (ram_enabled and !ram.empty()) {
+            uint16_t index = mode == 1 ? bank2 * 0x2000 + (addr - 0xA000) : addr - 0xA000;
+            return ram[index % ram.size()];
+        }
         else return 0xFF;
     }
-    if (addr >= 0x4000 and addr <= 0x7FFF) return rom[(rom_bank * 0x4000 + (addr - 0x4000)) % rom.size()]; // ROM bank read
+    if (addr >= 0x4000 and addr <= 0x7FFF) { // ROM bank read
+        return rom[(((bank2 << 5) | rom_bank_low) * 0x4000 + (addr - 0x4000)) % rom.size()]; 
+    }
     if (addr == 0xFF0F) return memory[addr] | 0xE0; // IF
     if (addr >= 0xE000 and addr <= 0xFDFF) addr -= 0x2000; // Align to WRAM space
     if (addr >= 0xFEA0 and addr <= 0xFEFF) return 0xFF; // Unusable area returns FF
@@ -38,17 +43,30 @@ void MMU::write(uint16_t addr, uint8_t value) {
     }
     if (addr >= 0x2000 and addr <=0x3FFF) {
         if (cartridge_type >= 0x01 and cartridge_type <= 0x03) {
-            rom_bank = value & 0x1F;
-            if (rom_bank == 0) rom_bank = 1;
+            rom_bank_low = value & 0x1F;
+            if (rom_bank_low == 0) rom_bank_low = 1;
         }
+        return;
+    }
+    if (addr >= 0x4000 and addr <= 0x5FFF) {
+        if (cartridge_type >= 0x01 and cartridge_type <= 0x03) bank2 = value & 3;
+        return;
+    }
+    if (addr >= 0x6000 and addr <= 0x7FFF) {
+        if (cartridge_type >= 0x01 and cartridge_type <= 0x03) mode = value & 1;
+        return;
     }
     if (addr <= 0x1FFF) {
         if (cartridge_type >= 0x01 and cartridge_type <= 0x03) {
             ram_enabled = (value & 0x0F) == 0x0A;
         }
+        return;
     }
     if (addr >= 0xA000 and addr <= 0xBFFF) { // RAM write
-        if (ram_enabled and !ram.empty()) ram[addr - 0xA000] = value;
+        if (ram_enabled and !ram.empty()) {
+            uint16_t index = mode == 1 ? bank2 * 0x2000 + (addr - 0xA000) : addr - 0xA000;
+            ram[index % ram.size()] = value;
+        }
         return;
     }
     if (addr < 0x8000) return; // Do not write ROM

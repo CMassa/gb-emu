@@ -23,15 +23,31 @@ int main(int argc, char* argv[]) {
         trace = true;
     }
 
-    std::ifstream file(argv[1], std::ios::binary);
-    if (!file) { printf("Cannot open file\n"); return 1; }
+    std::string path = std::string(argv[1]);
+
+    std::ifstream rom_file(path, std::ios::binary);
+    if (!rom_file) { printf("Cannot open file\n"); return 1; }
     std::vector<uint8_t> data(
-        (std::istreambuf_iterator<char>(file)),
+        (std::istreambuf_iterator<char>(rom_file)),
         std::istreambuf_iterator<char>()
     );
 
     MMU mmu = MMU();
     mmu.loadRom(data);
+
+    size_t pos = path.find_last_of('.');
+    std::string save_file_name = path.substr(0, pos) + ".sav";
+    if (mmu.cartridge_type == 0x03) {
+        std::ifstream save_file(save_file_name, std::ios::binary);
+        if (!save_file) printf("No existing save file!\n");
+        else {
+            std::vector<uint8_t> save_data(
+                (std::istreambuf_iterator<char>(save_file)),
+                std::istreambuf_iterator<char>()
+            );
+            if (save_data.size() == mmu.ram.size()) mmu.ram = save_data;
+        }
+    }
 
     Joypad joypad;
     mmu.joypad = &joypad;
@@ -95,6 +111,11 @@ int main(int argc, char* argv[]) {
         SDL_RenderPresent(renderer);
         uint32_t elapsed = SDL_GetTicks() - start;
         if (elapsed < 16) SDL_Delay(16 - elapsed);
+    }
+
+    if (mmu.cartridge_type == 0x03) {
+        std::ofstream out(save_file_name, std::ios::binary);
+        out.write((const char*) mmu.ram.data(), mmu.ram.size());
     }
     SDL_Quit();
 }
