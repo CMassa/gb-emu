@@ -1,8 +1,12 @@
 #include "mmu.h"
 
 uint8_t MMU::read(uint16_t addr) {
-    if (addr <= 0x3FFF) return rom[addr];
-    if (addr >= 0x4000 and addr <= 0x7FFF) return rom[(rom_bank * 0x4000 + (addr - 0x4000)) % rom.size()];
+    if (addr <= 0x3FFF) return rom[addr]; // ROM read
+    if (addr >= 0xA000 and addr <= 0xBFFF) { // RAM read
+        if (ram_enabled and !ram.empty()) return ram[addr - 0xA000];
+        else return 0xFF;
+    }
+    if (addr >= 0x4000 and addr <= 0x7FFF) return rom[(rom_bank * 0x4000 + (addr - 0x4000)) % rom.size()]; // ROM bank read
     if (addr == 0xFF0F) return memory[addr] | 0xE0; // IF
     if (addr >= 0xE000 and addr <= 0xFDFF) addr -= 0x2000; // Align to WRAM space
     if (addr >= 0xFEA0 and addr <= 0xFEFF) return 0xFF; // Unusable area returns FF
@@ -33,10 +37,19 @@ void MMU::write(uint16_t addr, uint8_t value) {
         return;
     }
     if (addr >= 0x2000 and addr <=0x3FFF) {
-        if (cartridge_type & 0x01 or cartridge_type & 0x02 or cartridge_type & 0x03) {
+        if (cartridge_type >= 0x01 and cartridge_type <= 0x03) {
             rom_bank = value & 0x1F;
             if (rom_bank == 0) rom_bank = 1;
         }
+    }
+    if (addr <= 0x1FFF) {
+        if (cartridge_type >= 0x01 and cartridge_type <= 0x03) {
+            ram_enabled = (value & 0x0F) == 0x0A;
+        }
+    }
+    if (addr >= 0xA000 and addr <= 0xBFFF) { // RAM write
+        if (ram_enabled and !ram.empty()) ram[addr - 0xA000] = value;
+        return;
     }
     if (addr < 0x8000) return; // Do not write ROM
     if (addr >= 0xE000 and addr <= 0xFDFF) addr -= 0x2000; // Align to WRAM space
@@ -52,6 +65,15 @@ void MMU::loadRom(const std::vector<uint8_t>& data) {
         memory[addr] = data[addr];
     }
     cartridge_type = data[0x0147];
+    uint8_t ram_size = data[0x0149];
+    switch (ram_size) {
+        case 0x00: ram.clear(); break;
+        case 0x02: ram.resize(0x2000); break;   // 8KB
+        case 0x03: ram.resize(0x8000); break;   // 32KB
+        case 0x04: ram.resize(0x20000); break;  // 128KB
+        case 0x05: ram.resize(0x10000); break;  // 64KB
+        default: ram.clear(); break;
+    }
 }
 
 void MMU::requestInterrupt(int bit) {

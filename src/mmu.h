@@ -23,9 +23,12 @@
 struct MMU {
     std::array<uint8_t, 0x10000> memory{};
     std::vector<uint8_t> rom;
+    std::vector<uint8_t> ram;
+
     Joypad* joypad = nullptr;
     int rom_bank = 1;
-    uint8_t cartridge_type;
+    uint8_t cartridge_type = 0;
+    bool ram_enabled = false;
 
     uint8_t read(uint16_t addr);
     void write(uint16_t addr, uint8_t value);
