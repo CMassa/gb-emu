@@ -38,9 +38,9 @@ void PPU::tick(int cycles) {
 
     if (old_mode != mode) {
         if (mode == 0) renderLine(mmu.memory[LY]);
-        if ((mode == 0 && (mmu.memory[STAT] & 0x08)) || 
-            (mode == 1 && (mmu.memory[STAT] & 0x10)) ||
-            (mode == 2 && (mmu.memory[STAT] & 0x20))
+        if ((mode == 0 and (mmu.memory[STAT] & 0x08)) || 
+            (mode == 1 and (mmu.memory[STAT] & 0x10)) ||
+            (mode == 2 and (mmu.memory[STAT] & 0x20))
         ) {
             mmu.requestInterrupt(1);
         }

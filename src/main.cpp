@@ -73,7 +73,7 @@ int main(int argc, char* argv[]) {
                     case SDLK_BACKSPACE: joypad.select = pressed; break;
                     default: known = false; break;
                 }
-                if (pressed && known && event.key.repeat == 0) mmu.requestInterrupt(4);
+                if (pressed and known and event.key.repeat == 0) mmu.requestInterrupt(4);
             }
         }
         int frame_cycles = 0;

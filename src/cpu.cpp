@@ -85,13 +85,13 @@ int CPU::step() {
     uint8_t op = fetch8();
     int cycles = execute(op);
 
-    if (enableAfter && imePending) { ime = true; imePending = false; }
+    if (enableAfter and imePending) { ime = true; imePending = false; }
     return cycles;
 }
 
 int CPU::execute(uint8_t op) {
     // LD r, r
-    if (op >= 0x40 && op <= 0x7F && op != 0x76) { 
+    if (op >= 0x40 and op <= 0x7F and op != 0x76) { 
         int src = op & 7;
         int dst = (op >> 3) & 7;
         setReg8(dst, getReg8(src));
@@ -99,7 +99,7 @@ int CPU::execute(uint8_t op) {
     }
 
     // ALU opcodes (0x80 - 0xBF)
-    if (op >= 0x80 && op <= 0xBF) {
+    if (op >= 0x80 and op <= 0xBF) {
         int r = op & 7;
         alu((op >> 3) & 7, getReg8(r));
         return (r == 6) ? 8 : 4;
