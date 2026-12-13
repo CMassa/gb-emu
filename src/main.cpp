@@ -15,6 +15,7 @@ int main(int argc, char* argv[]) {
     SDL_Init(SDL_INIT_VIDEO);
 
     bool trace = false;
+    bool paused = false;
 
     if (argc < 2) {
         printf("Usage: gameboy-emulator <rom file>");
@@ -90,15 +91,18 @@ int main(int argc, char* argv[]) {
                     default: known = false; break;
                 }
                 if (pressed and known and event.key.repeat == 0) mmu.requestInterrupt(4);
+                if (pressed and event.key.keysym.sym == SDLK_p and event.key.repeat == 0) paused = !paused;
             }
         }
         int frame_cycles = 0;
-        while (frame_cycles < 70224) { // 456 dots per line × 154 lines (144 visible + 10 VBlank) = 70224
-            if (trace) cpu.printState();
-            int cycles = cpu.step();
-            timer.tick(cycles);
-            ppu.tick(cycles);
-            frame_cycles += cycles;
+        if (!paused) {
+            while (frame_cycles < 70224) { // 456 dots per line × 154 lines (144 visible + 10 VBlank) = 70224
+                    if (trace) cpu.printState();
+                    int cycles = cpu.step();
+                    timer.tick(cycles);
+                    ppu.tick(cycles);
+                    frame_cycles += cycles;
+            }
         }
 
         for (int y = 0; y < 144; ++y) {
