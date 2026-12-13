@@ -16,6 +16,8 @@ int main(int argc, char* argv[]) {
 
     bool trace = false;
     bool paused = false;
+    bool fast = false;
+    int palette = 0;
 
     if (argc < 2) {
         printf("Usage: gameboy-emulator <rom file>");
@@ -68,7 +70,10 @@ int main(int argc, char* argv[]) {
     SDL_TEXTUREACCESS_STREAMING, 160, 144);
     uint32_t pixels[160 * 144];
 
-    const uint32_t COLORS[4] = { 0xFFFFFFFF, 0xFFAAAAAA, 0xFF555555, 0xFF000000 };
+    const uint32_t PALETTES[2][4] = {
+        { 0xFFFFFFFF, 0xFFAAAAAA, 0xFF555555, 0xFF000000 },
+        { 0xFF9BBC0F, 0xFF8BAC0F, 0xFF306230, 0xFF0F380F }
+    };
 
     bool running = true;
     while (running) {
@@ -92,6 +97,8 @@ int main(int argc, char* argv[]) {
                 }
                 if (pressed and known and event.key.repeat == 0) mmu.requestInterrupt(4);
                 if (pressed and event.key.keysym.sym == SDLK_p and event.key.repeat == 0) paused = !paused;
+                if (pressed and event.key.keysym.sym == SDLK_c and event.key.repeat == 0) palette = (palette + 1) % 2;
+                if (event.key.keysym.sym == SDLK_SPACE) fast = pressed;
             }
         }
         int frame_cycles = 0;
@@ -107,14 +114,14 @@ int main(int argc, char* argv[]) {
 
         for (int y = 0; y < 144; ++y) {
             for (int x = 0; x < 160; ++x) {
-                pixels[y * 160 + x] = COLORS[ppu.frame_buffer[y * 160 + x]];
+                pixels[y * 160 + x] = PALETTES[palette][ppu.frame_buffer[y * 160 + x]];
             }
         }
         SDL_UpdateTexture(texture, nullptr, pixels, 160 * 4);
         SDL_RenderCopy(renderer, texture, nullptr, nullptr);
         SDL_RenderPresent(renderer);
         uint32_t elapsed = SDL_GetTicks() - start;
-        if (elapsed < 16) SDL_Delay(16 - elapsed);
+        if (elapsed < 16 and !fast) SDL_Delay(16 - elapsed);
     }
 
     if (mmu.cartridge_type == 0x03) {
