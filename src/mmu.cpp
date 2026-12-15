@@ -4,7 +4,9 @@ uint8_t MMU::read(uint16_t addr) {
     if (addr <= 0x3FFF) return rom[addr]; // ROM read
     if (addr >= 0xA000 and addr <= 0xBFFF) { // RAM read
         if (ram_enabled and !ram.empty()) {
+            if (mbc == 3 and ram_bank > 3) return 0xFF;
             uint16_t index = mode == 1 ? bank2 * 0x2000 + (addr - 0xA000) : addr - 0xA000;
+            if (mbc == 3 and ram_bank <= 3) index = ram_bank * 0x2000 + (addr - 0xA000);
             return ram[index % ram.size()];
         }
         else return 0xFF;
@@ -42,29 +44,33 @@ void MMU::write(uint16_t addr, uint8_t value) {
         return;
     }
     if (addr >= 0x2000 and addr <=0x3FFF) {
-        if (cartridge_type >= 0x01 and cartridge_type <= 0x03) {
+        if (mbc == 1) {
             rom_bank_low = value & 0x1F;
+            if (rom_bank_low == 0) rom_bank_low = 1;
+        } else if (mbc == 3) {
+            rom_bank_low = value & 0x7F;
             if (rom_bank_low == 0) rom_bank_low = 1;
         }
         return;
     }
     if (addr >= 0x4000 and addr <= 0x5FFF) {
-        if (cartridge_type >= 0x01 and cartridge_type <= 0x03) bank2 = value & 3;
+        if (mbc == 1) bank2 = value & 3;
+        else if (mbc == 3) ram_bank = value;
         return;
     }
     if (addr >= 0x6000 and addr <= 0x7FFF) {
-        if (cartridge_type >= 0x01 and cartridge_type <= 0x03) mode = value & 1;
+        if (mbc == 1) mode = value & 1;
         return;
     }
     if (addr <= 0x1FFF) {
-        if (cartridge_type >= 0x01 and cartridge_type <= 0x03) {
-            ram_enabled = (value & 0x0F) == 0x0A;
-        }
+        if (mbc == 1 or mbc == 3) ram_enabled = (value & 0x0F) == 0x0A;
         return;
     }
     if (addr >= 0xA000 and addr <= 0xBFFF) { // RAM write
         if (ram_enabled and !ram.empty()) {
+            if (mbc == 3 and ram_bank > 3) return;
             uint16_t index = mode == 1 ? bank2 * 0x2000 + (addr - 0xA000) : addr - 0xA000;
+            if (mbc == 3 and ram_bank <= 3) index = ram_bank * 0x2000 + (addr - 0xA000);
             ram[index % ram.size()] = value;
         }
         return;
@@ -83,6 +89,16 @@ void MMU::loadRom(const std::vector<uint8_t>& data) {
         memory[addr] = data[addr];
     }
     cartridge_type = data[0x0147];
+    if (cartridge_type >= 0x01 and cartridge_type <= 0x03) { // MBC1
+        mbc = 1;
+        battery = cartridge_type == 0x03;
+    } else if (cartridge_type >= 0x0F and cartridge_type <= 0x13) { // MBC3
+        mbc = 3;
+        battery = cartridge_type == 0x0F or cartridge_type == 0x10 or cartridge_type == 0x13;
+    } else if (cartridge_type >= 0x19 and cartridge_type <= 0x1E) { // MBC5
+        mbc = 5;
+        battery = cartridge_type == 0x1B or cartridge_type == 0x1E;
+    }
     uint8_t ram_size = data[0x0149];
     switch (ram_size) {
         case 0x00: ram.clear(); break;

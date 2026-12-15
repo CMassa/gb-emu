@@ -40,7 +40,7 @@ int main(int argc, char* argv[]) {
 
     size_t pos = path.find_last_of('.');
     std::string save_file_name = path.substr(0, pos) + ".sav";
-    if (mmu.cartridge_type == 0x03) {
+    if (mmu.battery) {
         std::ifstream save_file(save_file_name, std::ios::binary);
         if (!save_file) printf("No existing save file!\n");
         else {
@@ -124,7 +124,7 @@ int main(int argc, char* argv[]) {
         if (elapsed < 16 and !fast) SDL_Delay(16 - elapsed);
     }
 
-    if (mmu.cartridge_type == 0x03) {
+    if (mmu.battery) {
         std::ofstream out(save_file_name, std::ios::binary);
         out.write((const char*) mmu.ram.data(), mmu.ram.size());
     }

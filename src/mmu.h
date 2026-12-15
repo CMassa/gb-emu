@@ -29,8 +29,11 @@ struct MMU {
     int rom_bank_low = 1;
     int bank2 = 0;
     int mode = 0; // 0: bank2 for ROM, RAM uses bank 0 / 1: bank2 picks RAM bank
+    int ram_bank = 0;
     uint8_t cartridge_type = 0;
     bool ram_enabled = false;
+    int mbc = 0;
+    bool battery = false;
 
     uint8_t read(uint16_t addr);
     void write(uint16_t addr, uint8_t value);
