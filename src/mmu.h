@@ -3,6 +3,7 @@
 #include <array>
 #include <vector>
 #include <cstdio>
+#include <ctime>
 #include "joypad.h"
 
 /*
@@ -34,6 +35,10 @@ struct MMU {
     bool ram_enabled = false;
     int mbc = 0;
     bool battery = false;
+
+    int rtc[5] = {};
+    long long rtc_start = 0;
+    int last_latch = 0xFF;
 
     uint8_t read(uint16_t addr);
     void write(uint16_t addr, uint8_t value);

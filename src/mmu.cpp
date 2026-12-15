@@ -3,10 +3,13 @@
 uint8_t MMU::read(uint16_t addr) {
     if (addr <= 0x3FFF) return rom[addr]; // ROM read
     if (addr >= 0xA000 and addr <= 0xBFFF) { // RAM read
+        if (mbc == 3 and ram_bank > 3) {
+            if (ram_enabled and ram_bank >= 0x08 and ram_bank <= 0x0C) return rtc[ram_bank - 0x08];
+            return 0xFF;
+        }
         if (ram_enabled and !ram.empty()) {
-            if (mbc == 3 and ram_bank > 3) return 0xFF;
             uint16_t index = mode == 1 ? bank2 * 0x2000 + (addr - 0xA000) : addr - 0xA000;
-            if (mbc == 3 and ram_bank <= 3) index = ram_bank * 0x2000 + (addr - 0xA000);
+            if (mbc == 3) index = ram_bank * 0x2000 + (addr - 0xA000);
             return ram[index % ram.size()];
         }
         else return 0xFF;
@@ -60,6 +63,16 @@ void MMU::write(uint16_t addr, uint8_t value) {
     }
     if (addr >= 0x6000 and addr <= 0x7FFF) {
         if (mbc == 1) mode = value & 1;
+        if (last_latch == 0x00 and value == 0x01) {
+            long long t = std::time(nullptr) - rtc_start;
+            long days = t / 86400;
+            rtc[0] = t % 60;
+            rtc[1] = (t / 60) % 60;
+            rtc[2] = (t / 3600) % 24;
+            rtc[3] = days & 0xFF;
+            rtc[4] = (days >> 8) & 1;
+        }
+        last_latch = value;
         return;
     }
     if (addr <= 0x1FFF) {
@@ -67,10 +80,17 @@ void MMU::write(uint16_t addr, uint8_t value) {
         return;
     }
     if (addr >= 0xA000 and addr <= 0xBFFF) { // RAM write
+        if (mbc == 3 and ram_bank > 3) {
+            if (ram_enabled and ram_bank >= 0x08 and ram_bank <= 0x0C) {
+                rtc[ram_bank - 0x08] = value;
+                long long days = rtc[3] + (rtc[4] & 1) * 256;
+                rtc_start = std::time(nullptr) - (rtc[0] + rtc[1] * 60 + rtc[2] * 3600 + days * 86400);
+            }
+            return;
+        }
         if (ram_enabled and !ram.empty()) {
-            if (mbc == 3 and ram_bank > 3) return;
             uint16_t index = mode == 1 ? bank2 * 0x2000 + (addr - 0xA000) : addr - 0xA000;
-            if (mbc == 3 and ram_bank <= 3) index = ram_bank * 0x2000 + (addr - 0xA000);
+            if (mbc == 3) index = ram_bank * 0x2000 + (addr - 0xA000);
             ram[index % ram.size()] = value;
         }
         return;
@@ -83,6 +103,7 @@ void MMU::write(uint16_t addr, uint8_t value) {
 
 void MMU::loadRom(const std::vector<uint8_t>& data) {
     rom = data;
+    rtc_start = std::time(nullptr);
     uint16_t bytes_to_copy = 0x8000;
     if (data.size() < 0x8000) bytes_to_copy = data.size();
     for (uint16_t addr = 0x0000; addr < bytes_to_copy; ++addr) {
