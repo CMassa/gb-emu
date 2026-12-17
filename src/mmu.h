@@ -25,6 +25,8 @@ struct MMU {
     std::array<uint8_t, 0x10000> memory{};
     std::vector<uint8_t> rom;
     std::vector<uint8_t> ram;
+    std::vector<uint8_t> boot;
+    bool boot_active = false;
 
     Joypad* joypad = nullptr;
     int rom_bank_low = 1;

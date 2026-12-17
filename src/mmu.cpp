@@ -1,6 +1,7 @@
 #include "mmu.h"
 
 uint8_t MMU::read(uint16_t addr) {
+    if (boot_active and addr < 0x100) return  boot[addr];
     if (addr <= 0x3FFF) return rom[addr]; // ROM read
     if (addr >= 0xA000 and addr <= 0xBFFF) { // RAM read
         if (mbc == 3 and ram_bank > 3) {
@@ -27,6 +28,7 @@ uint8_t MMU::read(uint16_t addr) {
 }
 
 void MMU::write(uint16_t addr, uint8_t value) {
+    if (addr == 0xFF50 and value != 0) boot_active = false;
     if (addr == 0xFF44) return;
     if (addr == 0xFF41) {
         memory[0xFF41] = (value & 0x78) | (memory[0xFF41] & 0x07);

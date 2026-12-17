@@ -18,12 +18,17 @@ int main(int argc, char* argv[]) {
     bool paused = false;
     bool fast = false;
     int palette = 0;
+    std::string boot_path = "";
 
     if (argc < 2) {
         printf("Usage: gameboy-emulator <rom file>");
         return 1;
-    } else if (argc > 2 and std::string(argv[2]) == "--trace") {
-        trace = true;
+    } else if (argc > 2) {
+        for (int i = 2; i < argc; ++i) {
+            std::string arg = argv[i];
+            if (arg == "--trace") trace = true;
+            if (arg == "--boot" and i + 1 < argc) boot_path = argv[i + 1];
+        }
     }
 
     std::string path = std::string(argv[1]);
@@ -37,6 +42,21 @@ int main(int argc, char* argv[]) {
 
     MMU mmu = MMU();
     mmu.loadRom(data);
+    if (!boot_path.empty()) {
+        std::ifstream boot_file(boot_path, std::ios::binary);
+        if (!boot_file) printf("No existing save file!\n");
+        else {
+            std::vector<uint8_t> boot_data(
+                (std::istreambuf_iterator<char>(boot_file)),
+                std::istreambuf_iterator<char>()
+            );
+            if (boot_data.size() == 256) {
+                mmu.boot_active = true;
+                mmu.boot = boot_data;
+            }
+            else printf("No BOOT file found or correct!");
+        }
+    }
 
     size_t pos = path.find_last_of('.');
     std::string save_file_name = path.substr(0, pos) + ".sav";
@@ -56,7 +76,7 @@ int main(int argc, char* argv[]) {
     mmu.joypad = &joypad;
 
     CPU cpu = CPU(mmu);
-    cpu.reset();
+    if (!mmu.boot_active) cpu.reset();
 
     Timer timer = Timer(mmu);
 
@@ -99,6 +119,19 @@ int main(int argc, char* argv[]) {
                 if (pressed and event.key.keysym.sym == SDLK_p and event.key.repeat == 0) paused = !paused;
                 if (pressed and event.key.keysym.sym == SDLK_c and event.key.repeat == 0) palette = (palette + 1) % 2;
                 if (event.key.keysym.sym == SDLK_SPACE) fast = pressed;
+                /* DEBUG */
+                if (pressed and event.key.keysym.sym == SDLK_d and event.key.repeat == 0) { 
+                    paused = true; 
+                    cpu.printState(); 
+                }
+                if (pressed and event.key.keysym.sym == SDLK_n) { 
+                    if (paused) {
+                        int cycles = cpu.step();
+                        timer.tick(cycles);
+                        ppu.tick(cycles);
+                        cpu.printState();
+                    }
+                }
             }
         }
         int frame_cycles = 0;
