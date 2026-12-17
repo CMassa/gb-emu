@@ -8,14 +8,16 @@ uint8_t MMU::read(uint16_t addr) {
             return 0xFF;
         }
         if (ram_enabled and !ram.empty()) {
-            uint16_t index = mode == 1 ? bank2 * 0x2000 + (addr - 0xA000) : addr - 0xA000;
-            if (mbc == 3) index = ram_bank * 0x2000 + (addr - 0xA000);
+            int index = mode == 1 ? bank2 * 0x2000 + (addr - 0xA000) : addr - 0xA000;
+            if (mbc == 3 or mbc == 5) index = ram_bank * 0x2000 + (addr - 0xA000);
             return ram[index % ram.size()];
         }
         else return 0xFF;
     }
     if (addr >= 0x4000 and addr <= 0x7FFF) { // ROM bank read
-        return rom[(((bank2 << 5) | rom_bank_low) * 0x4000 + (addr - 0x4000)) % rom.size()]; 
+        int bank = (bank2 << 5) | rom_bank_low;
+        if (mbc == 5) bank = (rom_bank_high << 8) | rom_bank_low;
+        return rom[((bank * 0x4000 + (addr - 0x4000)) % rom.size())]; 
     }
     if (addr == 0xFF0F) return memory[addr] | 0xE0; // IF
     if (addr >= 0xE000 and addr <= 0xFDFF) addr -= 0x2000; // Align to WRAM space
@@ -53,12 +55,19 @@ void MMU::write(uint16_t addr, uint8_t value) {
         } else if (mbc == 3) {
             rom_bank_low = value & 0x7F;
             if (rom_bank_low == 0) rom_bank_low = 1;
+        } else if (mbc == 5) {
+            if (addr <= 0x2FFF) { // low 8 bits
+                rom_bank_low = value;
+            } else {
+                rom_bank_high = value & 1;
+            }
         }
         return;
     }
     if (addr >= 0x4000 and addr <= 0x5FFF) {
         if (mbc == 1) bank2 = value & 3;
         else if (mbc == 3) ram_bank = value;
+        else if (mbc == 5) ram_bank = value & 0x0F;
         return;
     }
     if (addr >= 0x6000 and addr <= 0x7FFF) {
@@ -76,7 +85,7 @@ void MMU::write(uint16_t addr, uint8_t value) {
         return;
     }
     if (addr <= 0x1FFF) {
-        if (mbc == 1 or mbc == 3) ram_enabled = (value & 0x0F) == 0x0A;
+        if (mbc == 1 or mbc == 3 or mbc == 5) ram_enabled = (value & 0x0F) == 0x0A;
         return;
     }
     if (addr >= 0xA000 and addr <= 0xBFFF) { // RAM write
@@ -89,8 +98,8 @@ void MMU::write(uint16_t addr, uint8_t value) {
             return;
         }
         if (ram_enabled and !ram.empty()) {
-            uint16_t index = mode == 1 ? bank2 * 0x2000 + (addr - 0xA000) : addr - 0xA000;
-            if (mbc == 3) index = ram_bank * 0x2000 + (addr - 0xA000);
+            int index = mode == 1 ? bank2 * 0x2000 + (addr - 0xA000) : addr - 0xA000;
+            if (mbc == 3 or mbc == 5) index = ram_bank * 0x2000 + (addr - 0xA000);
             ram[index % ram.size()] = value;
         }
         return;

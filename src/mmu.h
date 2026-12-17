@@ -31,6 +31,7 @@ struct MMU {
     int bank2 = 0;
     int mode = 0; // 0: bank2 for ROM, RAM uses bank 0 / 1: bank2 picks RAM bank
     int ram_bank = 0;
+    int rom_bank_high = 0; // MBC5 support
     uint8_t cartridge_type = 0;
     bool ram_enabled = false;
     int mbc = 0;
