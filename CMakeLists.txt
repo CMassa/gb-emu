@@ -11,6 +11,7 @@ add_executable(${PROJECT_NAME}
     src/timer.cpp
     src/ppu.cpp
     src/joypad.cpp
+    src/apu.cpp
 )
 
 find_package(SDL2 REQUIRED)

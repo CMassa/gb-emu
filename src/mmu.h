@@ -43,6 +43,8 @@ struct MMU {
     long long rtc_start = 0;
     int last_latch = 0xFF;
 
+    bool apu_trigger[4] = {};
+
     uint8_t read(uint16_t addr);
     void write(uint16_t addr, uint8_t value);
     void loadRom(const std::vector<uint8_t>& data);

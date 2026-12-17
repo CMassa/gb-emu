@@ -109,6 +109,12 @@ void MMU::write(uint16_t addr, uint8_t value) {
     if (addr < 0x8000) return; // Do not write ROM
     if (addr >= 0xE000 and addr <= 0xFDFF) addr -= 0x2000; // Align to WRAM space
     if (addr >= 0xFEA0 and addr <= 0xFEFF) return; // Ignore unusable area write
+    if (value & 0x80) {
+        if (addr == 0xFF14) apu_trigger[0] = true;
+        if (addr == 0xFF19) apu_trigger[1] = true;
+        if (addr == 0xFF1E) apu_trigger[2] = true;
+        if (addr == 0xFF23) apu_trigger[3] = true;
+    }
     memory[addr] = value;
 }
 

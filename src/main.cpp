@@ -10,9 +10,18 @@
 #include "timer.h"
 #include "ppu.h"
 #include "joypad.h"
+#include "apu.h"
 
 int main(int argc, char* argv[]) {
-    SDL_Init(SDL_INIT_VIDEO);
+    SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO);
+
+    SDL_AudioSpec want{};
+    want.freq = 44100;
+    want.format = AUDIO_F32SYS;   // float samples
+    want.channels = 1;            // mono
+    want.samples = 1024;
+    SDL_AudioDeviceID audio = SDL_OpenAudioDevice(nullptr, 0, &want, nullptr, 0);
+    SDL_PauseAudioDevice(audio, 0);   // 0 = start playing
 
     bool trace = false;
     bool paused = false;
@@ -82,6 +91,8 @@ int main(int argc, char* argv[]) {
 
     PPU ppu = PPU(mmu);
 
+    APU apu = APU(mmu);
+
     SDL_Window* window = SDL_CreateWindow("Game Boy", SDL_WINDOWPOS_CENTERED,
         SDL_WINDOWPOS_CENTERED, 160 * 4, 144 * 4, 0);
     SDL_Renderer* renderer = SDL_CreateRenderer(window, -1, 0);
@@ -97,7 +108,6 @@ int main(int argc, char* argv[]) {
 
     bool running = true;
     while (running) {
-        uint32_t start = SDL_GetTicks();
         SDL_Event event;
         while (SDL_PollEvent(&event)) {
             if (event.type == SDL_QUIT) running = false;
@@ -129,6 +139,7 @@ int main(int argc, char* argv[]) {
                         int cycles = cpu.step();
                         timer.tick(cycles);
                         ppu.tick(cycles);
+                        apu.tick(cycles);
                         cpu.printState();
                     }
                 }
@@ -141,6 +152,7 @@ int main(int argc, char* argv[]) {
                     int cycles = cpu.step();
                     timer.tick(cycles);
                     ppu.tick(cycles);
+                    apu.tick(cycles);
                     frame_cycles += cycles;
             }
         }
@@ -153,13 +165,18 @@ int main(int argc, char* argv[]) {
         SDL_UpdateTexture(texture, nullptr, pixels, 160 * 4);
         SDL_RenderCopy(renderer, texture, nullptr, nullptr);
         SDL_RenderPresent(renderer);
-        uint32_t elapsed = SDL_GetTicks() - start;
-        if (elapsed < 16 and !fast) SDL_Delay(16 - elapsed);
+        if (!fast) {
+            while (SDL_GetQueuedAudioSize(audio) > 3000 * sizeof(float)) SDL_Delay(1);
+            SDL_QueueAudio(audio, apu.samples.data(), apu.samples.size() * sizeof(float));
+        }
+        apu.samples.clear();
+        if (paused) SDL_Delay(16);
     }
 
     if (mmu.battery) {
         std::ofstream out(save_file_name, std::ios::binary);
         out.write((const char*) mmu.ram.data(), mmu.ram.size());
     }
+    SDL_CloseAudioDevice(audio);
     SDL_Quit();
 }
