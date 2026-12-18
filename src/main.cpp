@@ -18,7 +18,7 @@ int main(int argc, char* argv[]) {
     SDL_AudioSpec want{};
     want.freq = 44100;
     want.format = AUDIO_F32SYS;   // float samples
-    want.channels = 1;            // mono
+    want.channels = 2;            // stereo
     want.samples = 1024;
     SDL_AudioDeviceID audio = SDL_OpenAudioDevice(nullptr, 0, &want, nullptr, 0);
     SDL_PauseAudioDevice(audio, 0);   // 0 = start playing
@@ -166,7 +166,7 @@ int main(int argc, char* argv[]) {
         SDL_RenderCopy(renderer, texture, nullptr, nullptr);
         SDL_RenderPresent(renderer);
         if (!fast) {
-            while (SDL_GetQueuedAudioSize(audio) > 3000 * sizeof(float)) SDL_Delay(1);
+            while (SDL_GetQueuedAudioSize(audio) > 6000 * sizeof(float)) SDL_Delay(1);
             SDL_QueueAudio(audio, apu.samples.data(), apu.samples.size() * sizeof(float));
         }
         apu.samples.clear();

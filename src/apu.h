@@ -8,6 +8,7 @@ struct Square {
     int length = 0;
     int env_counter = 0;
     int sweep_counter = 0;
+    int lfsr = 0;
 };
 
 struct Wave {
@@ -25,11 +26,12 @@ struct APU {
     Square ch1{0xFF10};
     Square ch2{0xFF15};
     Wave ch3;
+    Square ch4{0xFF1F};
 
     APU(MMU& m) : mmu(m) {}
 
     void tick(int cycles);
-    float mix();
+    float mix(bool left);
     int squareTime(Square& ch);
     void triggerSquare(Square& ch);
     void stepSquare(Square& ch);
@@ -39,4 +41,12 @@ struct APU {
     void envelopeTick(Square& ch);
     void sweepTick(Square& ch);
     int waveOutput();
+    int waveTime();
+    void triggerWave();
+    void stepWave();
+    void waveLengthTick();
+    void triggerNoise();
+    int noiseTime();
+    void stepNoise();
+    int noiseOutput();
 };
